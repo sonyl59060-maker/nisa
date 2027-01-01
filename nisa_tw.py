@@ -166,13 +166,48 @@ public final class TwBtClient {
         }
     }
 
+    /** Raw form of a song message, to work out the text encoding. */
+    private void dump(Object obj) {
+        if (obj == null) return;
+        StringBuilder b = new StringBuilder("原始 ").append(obj.getClass().getName());
+        try {
+            if (obj instanceof String || obj instanceof byte[]) {
+                b.append(' ').append(hex(obj));
+            } else {
+                for (java.lang.reflect.Field f : obj.getClass().getFields()) {
+                    b.append(' ').append(f.getName()).append('=').append(hex(f.get(obj)));
+                }
+            }
+        } catch (Throwable t) {
+            b.append(' ').append(t);
+        }
+        listener.onLog(b.toString());
+    }
+
+    private static String hex(Object v) {
+        if (v == null) return "null";
+        StringBuilder b = new StringBuilder();
+        if (v instanceof byte[]) {
+            for (byte x : (byte[]) v) b.append(String.format("%02x ", x & 255));
+        } else if (v instanceof String) {
+            for (char c : ((String) v).toCharArray()) b.append(String.format("%04x ", (int) c));
+        } else {
+            b.append(v);
+        }
+        return b.toString();
+    }
+
     private void receive(Message m) {
         // Message 4 carries the phone's name and address: never logged.
         // 71 is progress, once a second: only the first few are logged.
-        if (m.what != 4 && (m.what != 71 || msCount++ < 3)) {
+        // 33 and 54 carry device addresses: only the message number is logged.
+        if (m.what == 33 || m.what == 54) {
+            listener.onLog("收到 " + m.what + "（内容略）");
+        } else if (m.what != 4 && (m.what != 71 || msCount++ < 3)) {
             listener.onLog("收到 " + m.what + " " + m.arg1 + "," + m.arg2
                     + " [" + text(m.obj, "obj3") + "] [" + text(m.obj, "obj4") + "]");
         }
+        if (m.what == 55) dump(m.obj);
         switch (m.what) {
             case 7:
                 setConnected(m.arg1 == 2);
@@ -240,6 +275,60 @@ sub('    private BtMusicClient btMusic;\n', '''    private BtMusicClient btMusic
             public void onLog(String line) { fl().log("TWBT", line); }
         });
         if (c.open()) twBt = c;
+        exportBtApp();
+    }
+
+    private boolean btExportStarted;
+
+    /** 把原车蓝牙应用拷到 U 盘的 nisalog 目录，供分析协议。 */
+    private void exportBtApp() {
+        if (btExportStarted) return;
+        btExportStarted = true;
+        new Thread(new Runnable() {
+            public void run() {
+                for (int i = 0; i < 40; i++) {
+                    try {
+                        java.io.File dir = io.github.ybshayu.ns.diag.FlightLog.findUsbDir();
+                        if (dir != null) {
+                            String apk = ctx.getPackageManager()
+                                    .getApplicationInfo("com.tw.bt", 0).sourceDir;
+                            String odex = apk.replace(".apk", ".odex");
+                            String cache = "/data/dalvik-cache/"
+                                    + apk.substring(1).replace('/', '@') + "@classes.dex";
+                            copyFile(apk, new java.io.File(dir, "twbt.apk"));
+                            copyFile(odex, new java.io.File(dir, "twbt.odex"));
+                            copyFile(cache, new java.io.File(dir, "twbt.dex"));
+                            return;
+                        }
+                        Thread.sleep(15000);
+                    } catch (Throwable t) {
+                        fl().log("TWBT", "导出蓝牙应用失败 " + t);
+                        return;
+                    }
+                }
+            }
+        }).start();
+    }
+
+    private void copyFile(String from, java.io.File to) {
+        try {
+            java.io.InputStream in = new java.io.FileInputStream(from);
+            try {
+                java.io.OutputStream out = new java.io.FileOutputStream(to);
+                try {
+                    byte[] buf = new byte[8192];
+                    int n;
+                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                } finally {
+                    out.close();
+                }
+            } finally {
+                in.close();
+            }
+            fl().log("TWBT", "已导出 " + to.getName() + " " + to.length() + " 字节");
+        } catch (Throwable t) {
+            fl().log("TWBT", "未导出 " + to.getName() + ": " + t);
+        }
     }
 ''')
 sub('        if (btMusic != null) return;   // 已连上（重试任务的保护）\n',
@@ -264,6 +353,10 @@ sub('it.up = HsaeService.isAlive(it.service);',
 sub('        main.removeCallbacks(keyTypeDump);\n        if (btMusic != null) {',
     '        main.removeCallbacks(keyTypeDump);\n        if (twBt != null) { twBt.close(); twBt = null; }\n        if (btMusic != null) {')
 hub.write_text(s, encoding='utf-8')
+flp = base / 'diag/FlightLog.java'
+f = flp.read_text(encoding='utf-8')
+assert f.count('private static File findUsbDir()') == 1
+flp.write_text(f.replace('private static File findUsbDir()', 'public static File findUsbDir()'), encoding='utf-8')
 (base / 'binder/TwBtClient.java').write_text(JAVA, encoding='utf-8')
 key = root / 'launcher/keystore'
 key.mkdir(exist_ok=True)
