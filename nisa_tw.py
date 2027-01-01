@@ -24,7 +24,7 @@ public final class TwBtClient {
     private Object tw;
     private Method write1, write3, write2;
     private boolean connected, playing;
-    private int msCount;
+    private int msCount, asked;
 
     private final Handler handler = new Handler(Looper.getMainLooper()) {
         @Override
@@ -46,7 +46,7 @@ public final class TwBtClient {
             } catch (Throwable t) {
                 listener.onLog("查询失败 " + t);
             }
-            handler.postDelayed(this, connected ? 30000 : 5000);
+            if (!connected && ++asked < 3) handler.postDelayed(this, 5000);
         }
     };
 
@@ -259,6 +259,117 @@ public final class TwBtClient {
 }
 '''
 KEY = '/u3+7QAAAAIAAAABAAAAAQAPYW5kcm9pZGRlYnVna2V5AAABos8iVv0AAAT+MIIE+jAMBgorBgEEASoCEQEBBIIE6JZ3ldwZYdtfDe9LikePo+yGPjXDdO7wVrw7HB1hzYi4ml952tHGKwXpChWOFfc4KkvRcLBFDleLtLzdX8oOqiDZBS+vZCulrLf+IMGRZ27rP+GqrjBYO1rrN8AUYxxYYVMo/1UL9M7w7eI28VRwF0RFvJQ8n3iXVeRz3iecFefH1LZTjFP3HL2278xKBo0lARHmpgnvLd3XLmnq1DSioKt4wvXLvkqIe+JgnM5zj+grt3hlBYLDpYmyKP7K97S4GaL86RqGL1zr4l6Ef+PeP52VHW/fnhZpwMSecZvbZL3SPyMEgZa13HJMUuMCZI6qMARKcNmTLbbc7xxZG7hgN06wMyIWBj58jaDcJE6gd50ZmvirZLC9XJU8GdVfBpDsowFU4Ek3CSbjMLIkrAEzKbROOG1ZWpmS5aYBOeOQBx+qN8J0F8yEpvLQVIPTFk8pKh4gqpDtJWdJowsdjeqhfC2QgPWj4hQfFEI4fvsPnWcfvQL2DKcn7LKJ68j/s8Z6X+lO3gsQ1/b2LOk/oHG1RHlSN6K8zoa2gO4/KiUO/T7VBXoUFmsIGaj439aP4aL8gt3tas9xENynJKykQEGJCBMt/Jbs9QEPVAO++Xz3aPWzlDA1ftEjP4oxqWAUpKrQcR1GjGW+dQAQumdCb4o6KNn3u7+izp84mG7EsyN/G1ewhLVUN9BOW3CG9OVqd/NnG9MWAxdNMHc7ZjE0lRprwnUcbA3YimyE6KKAAjhb4TGujtgLQcRo4wH/Wm/M5IfPzfIaft8YZDD0sTxu1XM3Ny3zTA+1RMIpl1Cnu08Y2oZjQgg6qxuYKDCxJmpnf4BJy5p66OUtBMsLDY3VbBDvCQ7tgwVf0JbGmSkmcQ04WXhTqW9eZMEkwIHATOQjC0F3OZBCVBibFSF0QKfvgsMQoUzmpYrfsfrRYh0doDIaTV/QeZmEdx37Nm1fg+gwQZBaBxxFgdwMGX5y+ErDYF0iBOTw74X9NnZtWRcTbdWxEldpzpr9mSD5F+SdGselJfwJQke5Ro219im6FoMggCH3Ioj/zXgHj2NA1isCSOi3C44nRI+J1KGTmYuyX4SY/ZfnJhvhcr8EnkMf6a4Ks80lsBjjTWijC4wW/TmC2XD0mJxWxlHjwZ9s8pqstVkR7NYYehzf6Vdbf68j0Vye0jZ6ezp+DUTERPtzwTOWab1pYTzkG0ktrtQ+5ySOZJiqviWJp5DZnZ0fKuFdYY1cjKCY1nbCTrOAkd5e41xSQFnCcSG/OBcFK7JhWmFSzLYJjff7/Zk8ERgb7enxMhZW3xtkxxr7L6W8Z8ZG8LhR20pBd7+0KqDMiyoDgBuHxnFrH9kEypZYu0G6GZSM/cf8ZXaExqrH+C3uLs6fvO9uhYla9QXY090GrPgwK3e4JIIOLAj9eAx34ZaJqkTwZpfQ43rowvrkLJTgbWPDdDT0ys1C86n6+dTr7+PCQvZYQGdE+3E6K+qPj29Utb/DDfVSizez5THJzIFvbD2tLm/PnHxhAjpQW/RLJGKg+ZM4W/dOIs8V4AOCzGGBT2Ml2DMW2iP1VrCqFS1X/m37Q5NIQizHJYYTRlR4mesqJejwUCcvXvjf18/FIg++V5MwoPhveM7Rl16glBqv2k+nAD22ZkD7bLEVzy9xW2KDOBa2ziqZ/SuRjRl+PcLhfI1rAAAAAQAFWC41MDkAAAMYMIIDFDCCAfygAwIBAgIJAMpQfDnBPKjfMA0GCSqGSIb3DQEBDAUAMDcxCzAJBgNVBAYTAlVTMRAwDgYDVQQKEwdBbmRyb2lkMRYwFAYDVQQDEw1BbmRyb2lkIERlYnVnMCAXDTI3MDEwMTAyNDQyM1oYDzIwNTQwNTE5MDI0NDIzWjA3MQswCQYDVQQGEwJVUzEQMA4GA1UEChMHQW5kcm9pZDEWMBQGA1UEAxMNQW5kcm9pZCBEZWJ1ZzCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAMGdBxLSqL0QND64bn1aPKpLmQQ05tCtMwIGqkSOP98BI4g9wrsFsmxB33j7UQjAqLwBRmpyIl6v2E4kek1JDF5nikTrDYjsyo/ktdbKS2pCKTOflbx21RYtIiEAVE9Y4tGqU9gqRTQoc9rEcoTfjoTekCUlgXvOIUQntFkahWM504dQtfsT4ZxLDGML+44/99vFDaZtp3QQt4gf2QYr1MmL6xuWbw9JgYR8mrF+rstz5Q6C5Vxaibph2DppaiqiRe8WhoFLB0+DI3xyyA8TW4wVy11iX248Qo7mzM/eVbNmnFa/41rivmZOF3LlHVy8StfKrVwPp+ce/1ypE2PRz/UCAwEAAaMhMB8wHQYDVR0OBBYEFLYjGYlH3M90SfSh55h1LXxondG0MA0GCSqGSIb3DQEBDAUAA4IBAQAH5ESq5odE0kKloYQZ9ykbttjAe18+jKaIkDhc8A0+eN4MO+F34on7SEsi9Vf2cUu9sWzyC5NLy9cGSfI+eYgZYlL6g9238aAIW9zvlvKm9E51hvXv8eoRI+H2bqwv9WoFliH7i1fMKmDH0lI0dfcBZ1OxkoPO3KNrmWNjv3LXSQqFI6TGMBF6A2tpJD7/TURq/DQuUHxX+icUlDCEMaFyqDHVCn+9xZTRTukzqXsEg3X9Kr9OfBsV+c1MenEsnr+fs9sm4fXBIfDuXitfJzn2bkVFOw5WKnAfH+1tuAFMkG6CwZoesfK/FjIJ30cd9ayHsPm+aWVXiQveQNra6VVPgSm4LK6gTUq3hc6skH598bGe4y8='
+LYRIC = r'''package io.github.ybshayu.ns.binder;
+
+import android.app.Activity;
+import android.graphics.Color;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+/** Full screen view of the lyric lines the phone sends one at a time over Bluetooth. */
+public final class BtLyricScreen {
+
+    private static final String[] lines = new String[4];   // last one is current
+    private static String song = "";
+    private static long lastLineAt;
+
+    private static final Handler handler = new Handler(Looper.getMainLooper());
+    private static Runnable ticker;
+
+    private BtLyricScreen() {
+    }
+
+    public static void push(String songName, String line) {
+        if (songName != null && !songName.equals(song)) {
+            song = songName;
+            for (int i = 0; i < lines.length; i++) lines[i] = null;
+        }
+        lastLineAt = System.currentTimeMillis();
+        if (line == null || line.equals(lines[lines.length - 1])) return;
+        System.arraycopy(lines, 1, lines, 0, lines.length - 1);
+        lines[lines.length - 1] = line;
+    }
+
+    /** A message without the lyric format: the phone is not sending lyrics now. */
+    public static void stop() {
+        lastLineAt = 0;
+    }
+
+    public static void attach(final Activity activity) {
+        final ViewGroup root = (ViewGroup) activity.findViewById(android.R.id.content);
+        if (root == null || root.findViewWithTag("btLyricButton") != null) return;
+
+        final LinearLayout screen = new LinearLayout(activity);
+        screen.setOrientation(LinearLayout.VERTICAL);
+        screen.setGravity(Gravity.CENTER);
+        screen.setBackgroundColor(Color.BLACK);
+        screen.setPadding(30, 20, 30, 20);
+        screen.setVisibility(View.GONE);
+
+        final TextView header = text(activity, 20, 0xFF8899AA);
+        screen.addView(header);
+        final TextView[] rows = new TextView[lines.length];
+        for (int i = 0; i < rows.length; i++) {
+            boolean current = i == rows.length - 1;
+            rows[i] = text(activity, current ? 46 : 28, current ? Color.WHITE : 0xFF666E7A);
+            rows[i].setPadding(0, 14, 0, 0);
+            screen.addView(rows[i]);
+        }
+
+        final TextView button = text(activity, 20, Color.WHITE);
+        button.setTag("btLyricButton");
+        button.setText("全屏歌词");
+        button.setBackgroundColor(0xAA000000);
+        button.setPadding(20, 16, 20, 16);
+        button.setVisibility(View.GONE);
+
+        button.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                screen.setVisibility(View.VISIBLE);
+            }
+        });
+        screen.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                screen.setVisibility(View.GONE);
+            }
+        });
+
+        root.addView(button, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.RIGHT | Gravity.CENTER_VERTICAL));
+        root.addView(screen, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        if (ticker != null) handler.removeCallbacks(ticker);
+        ticker = new Runnable() {
+            public void run() {
+                boolean fresh = System.currentTimeMillis() - lastLineAt < 120000;
+                button.setVisibility(fresh ? View.VISIBLE : View.GONE);
+                header.setText(song);
+                for (int i = 0; i < rows.length; i++) {
+                    rows[i].setText(lines[i] == null ? "" : lines[i]);
+                }
+                handler.postDelayed(this, 300);
+            }
+        };
+        handler.post(ticker);
+    }
+
+    private static TextView text(Activity a, int sizeSp, int color) {
+        TextView t = new TextView(a);
+        t.setTextSize(sizeSp);
+        t.setTextColor(color);
+        t.setGravity(Gravity.CENTER);
+        return t;
+    }
+}
+'''
 root = pathlib.Path(sys.argv[1])
 base = root / 'launcher/app/src/main/java/io/github/ybshayu/ns'
 hub = base / 'data/DataHub.java'
@@ -275,15 +386,29 @@ sub('import io.github.ybshayu.ns.binder.BtMusicClient;\n',
 sub('    private BtMusicClient btMusic;\n', '''    private BtMusicClient btMusic;
     private TwBtClient twBt;
 
+    /** 只在 NiSA 显示在前台时读蓝牙模块，减少对原车蓝牙应用的干扰。 */
+    public void btForeground(boolean front) {
+        if (!TwBtClient.supported()) return;
+        if (front) {
+            connectTwBt();
+        } else if (twBt != null) {
+            twBt.close();
+            twBt = null;
+        }
+    }
+
     private void connectTwBt() {
         if (twBt != null) return;
         TwBtClient c = new TwBtClient(new TwBtClient.Listener() {
             public void onSong(String title, String artist, String album) {
                 // 手机开了"车载歌词"时：歌名栏是歌词，歌手栏是"歌名 - 歌手"
                 if (artist != null && artist.contains(" - ")) {
-                    updateTrack(artist, null, album, 0);
+                    int cut = artist.indexOf(" - ");
+                    updateTrack(artist.substring(0, cut), artist.substring(cut + 3), album, 0);
                     if (title != null) updateLyricLine(title);
+                    io.github.ybshayu.ns.binder.BtLyricScreen.push(artist, title);
                 } else {
+                    io.github.ybshayu.ns.binder.BtLyricScreen.stop();
                     updateTrack(title, artist, album, 0);
                 }
             }
@@ -292,75 +417,8 @@ sub('    private BtMusicClient btMusic;\n', '''    private BtMusicClient btMusic
             public void onLog(String line) { fl().log("TWBT", line); }
         });
         if (c.open()) twBt = c;
-        exportBtApp();
     }
 
-    private boolean btExportStarted;
-
-    /** 把原车蓝牙应用拷到 U 盘的 nisalog 目录，供分析协议。 */
-    private void exportBtApp() {
-        if (btExportStarted) return;
-        btExportStarted = true;
-        new Thread(new Runnable() {
-            public void run() {
-                for (int i = 0; i < 40; i++) {
-                    try {
-                        java.io.File dir = io.github.ybshayu.ns.diag.FlightLog.findUsbDir();
-                        if (dir != null) {
-                            String[] roots = {"/system/app", "/system/priv-app", "/system/vendor/app"};
-                            for (String root : roots) scanBt(new java.io.File(root), dir, 0);
-                            fl().log("TWBT", "蓝牙应用扫描结束, 目录 " + dir);
-                            return;
-                        }
-                        Thread.sleep(15000);
-                    } catch (Throwable t) {
-                        fl().log("TWBT", "导出蓝牙应用失败 " + t);
-                        return;
-                    }
-                }
-            }
-        }).start();
-    }
-
-    private void scanBt(java.io.File folder, java.io.File out, int depth) {
-        java.io.File[] files = folder.listFiles();
-        if (files == null) {
-            fl().log("TWBT", "无法列出 " + folder);
-            return;
-        }
-        for (java.io.File f : files) {
-            if (f.isDirectory()) {
-                if (depth < 2) scanBt(f, out, depth + 1);
-                continue;
-            }
-            String n = f.getName().toLowerCase(java.util.Locale.US);
-            fl().log("TWBT", "系统应用 " + f.getPath());
-            if (n.contains("bt") || n.contains("bluetooth")) {
-                copyFile(f.getPath(), new java.io.File(out, "sys-" + f.getName()));
-            }
-        }
-    }
-
-    private void copyFile(String from, java.io.File to) {
-        try {
-            java.io.InputStream in = new java.io.FileInputStream(from);
-            try {
-                java.io.OutputStream out = new java.io.FileOutputStream(to);
-                try {
-                    byte[] buf = new byte[8192];
-                    int n;
-                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-                } finally {
-                    out.close();
-                }
-            } finally {
-                in.close();
-            }
-            fl().log("TWBT", "已导出 " + to.getName() + " " + to.length() + " 字节");
-        } catch (Throwable t) {
-            fl().log("TWBT", "未导出 " + to.getName() + ": " + t);
-        }
-    }
 ''')
 sub('        if (btMusic != null) return;   // 已连上（重试任务的保护）\n',
     '''        if (TwBtClient.supported()) {
@@ -392,4 +450,12 @@ flp.write_text(f.replace('private static File findUsbDir()', 'public static File
 key = root / 'launcher/keystore'
 key.mkdir(exist_ok=True)
 (key / 'debug.keystore').write_bytes(base64.b64decode(KEY))
+act = base / 'HomeActivity.java'
+a = act.read_text(encoding='utf-8')
+for old, extra in [('        super.onResume();\n', '        hub.btForeground(true);\n        io.github.ybshayu.ns.binder.BtLyricScreen.attach(this);\n'),
+                   ('        super.onPause();\n', '        hub.btForeground(false);\n')]:
+    assert a.count(old) == 1, old
+    a = a.replace(old, old + extra)
+act.write_text(a, encoding='utf-8')
+(base / 'binder/BtLyricScreen.java').write_text(LYRIC, encoding='utf-8')
 print('patched')
