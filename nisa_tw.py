@@ -166,6 +166,20 @@ public final class TwBtClient {
         }
     }
 
+    private static boolean readable(String s) {
+        if (s == null) return false;
+        for (char c : s.toCharArray()) {
+            boolean ok = (c >= 0x20 && c < 0x250)          // Latin
+                    || (c >= 0x2010 && c < 0x2070)         // punctuation
+                    || (c >= 0x3000 && c < 0x3100)         // CJK punctuation, kana
+                    || (c >= 0x4e00 && c < 0xa000)         // Chinese
+                    || (c >= 0xac00 && c < 0xd7b0)         // Korean
+                    || (c >= 0xff00 && c < 0xfff0);        // full width
+            if (!ok) return false;
+        }
+        return true;
+    }
+
     /** Raw form of a song message, to work out the text encoding. */
     private void dump(Object obj) {
         if (obj == null) return;
@@ -228,6 +242,9 @@ public final class TwBtClient {
                     album = artist.substring(cut + 2);
                     artist = artist.substring(0, cut);
                 }
+                // This firmware can put stray memory in the second field: drop it.
+                if (!readable(artist)) artist = null;
+                if (!readable(album)) album = null;
                 setConnected(true);
                 listener.onSong(title, artist, album);
                 break;
@@ -290,14 +307,9 @@ sub('    private BtMusicClient btMusic;\n', '''    private BtMusicClient btMusic
                     try {
                         java.io.File dir = io.github.ybshayu.ns.diag.FlightLog.findUsbDir();
                         if (dir != null) {
-                            String apk = ctx.getPackageManager()
-                                    .getApplicationInfo("com.tw.bt", 0).sourceDir;
-                            String odex = apk.replace(".apk", ".odex");
-                            String cache = "/data/dalvik-cache/"
-                                    + apk.substring(1).replace('/', '@') + "@classes.dex";
-                            copyFile(apk, new java.io.File(dir, "twbt.apk"));
-                            copyFile(odex, new java.io.File(dir, "twbt.odex"));
-                            copyFile(cache, new java.io.File(dir, "twbt.dex"));
+                            String[] roots = {"/system/app", "/system/priv-app", "/system/vendor/app"};
+                            for (String root : roots) scanBt(new java.io.File(root), dir, 0);
+                            fl().log("TWBT", "蓝牙应用扫描结束, 目录 " + dir);
                             return;
                         }
                         Thread.sleep(15000);
@@ -308,6 +320,25 @@ sub('    private BtMusicClient btMusic;\n', '''    private BtMusicClient btMusic
                 }
             }
         }).start();
+    }
+
+    private void scanBt(java.io.File folder, java.io.File out, int depth) {
+        java.io.File[] files = folder.listFiles();
+        if (files == null) {
+            fl().log("TWBT", "无法列出 " + folder);
+            return;
+        }
+        for (java.io.File f : files) {
+            if (f.isDirectory()) {
+                if (depth < 2) scanBt(f, out, depth + 1);
+                continue;
+            }
+            String n = f.getName().toLowerCase(java.util.Locale.US);
+            fl().log("TWBT", "系统应用 " + f.getPath());
+            if (n.contains("bt") || n.contains("bluetooth")) {
+                copyFile(f.getPath(), new java.io.File(out, "sys-" + f.getName()));
+            }
+        }
     }
 
     private void copyFile(String from, java.io.File to) {
