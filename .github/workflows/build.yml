@@ -1,0 +1,32 @@
+name: build-nisa
+on:
+  workflow_dispatch:
+  push:
+jobs:
+  apk:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ybshayu/NiSA-Launcher
+          ref: 91ce1ad97d2160116af36627c7d1fd63b0e4a83b
+          path: nisa
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Add TopWay Bluetooth support
+        run: python nisa_tw.py nisa
+      - name: Install Android SDK parts
+        shell: pwsh
+        run: |
+          $sdk = "$env:ANDROID_HOME\cmdline-tools\latest\bin\sdkmanager.bat"
+          1..20 | ForEach-Object { "y" } | & $sdk "platforms;android-19" "build-tools;30.0.3"
+      - name: Build APK
+        shell: pwsh
+        run: ./nisa/tools/build_apk.ps1 -Project "$PWD\nisa\launcher" -OutName NisaTopway -SDKPath $env:ANDROID_HOME -JDKPath $env:JAVA_HOME
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NisaTopway
+          path: nisa/launcher/build/out/NisaTopway.apk
